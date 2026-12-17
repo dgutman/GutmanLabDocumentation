@@ -142,4 +142,29 @@ The next step is a proper upstream pull request to
 <a href="https://github.com/AzAvalon/lamelle" data-astro-cid-qzy2hh2i>github.com/AzAvalon/lamelle</a>;
 <code data-astro-cid-qzy2hh2i>large_image</code> is at
 <a href="https://github.com/girder/large_image" data-astro-cid-qzy2hh2i>github.com/girder/large_image</a>.
+</p> <hr data-astro-cid-qzy2hh2i> <h2 data-astro-cid-qzy2hh2i>Update: an order-swapped rerun on 352 slides</h2> <p data-astro-cid-qzy2hh2i>
+To rule out the possibility that lamelle's advantage was an artifact of
+      test order or page-cache warmth, we ran a further comparison in which
+<strong data-astro-cid-qzy2hh2i>lamelle was measured first, on a cold client cache, and OpenSlide
+      second, immediately after</strong> — the ordering that, in theory, gives
+      any residual warmth to lamelle's competitor rather than to the Rust
+      reader.
+</p> <p data-astro-cid-qzy2hh2i>
+The rerun used 352 TCGA slides from the same archive. The client page
+      cache was evicted before <em data-astro-cid-qzy2hh2i>every</em> read and the eviction was
+      re-verified with <code data-astro-cid-qzy2hh2i>mincore</code> (resident pages 1.000 → 0.000).
+      lamelle remained faster on every operation:
+</p> <table class="data-table" data-astro-cid-qzy2hh2i> <thead data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <th data-astro-cid-qzy2hh2i>Operation (352 slides, OpenSlide second)</th> <th data-astro-cid-qzy2hh2i>Speedup (geo-mean)</th> <th data-astro-cid-qzy2hh2i>lamelle faster on</th> </tr> </thead> <tbody data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>open</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.98×</td> <td class="num" data-astro-cid-qzy2hh2i>352 / 352 slides</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>thumbnail 256px</td> <td class="num accent" data-astro-cid-qzy2hh2i>17.5×</td> <td class="num" data-astro-cid-qzy2hh2i>352 / 352 slides</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, level 0</td> <td class="num accent" data-astro-cid-qzy2hh2i>1.54×</td> <td class="num" data-astro-cid-qzy2hh2i>298 / 352 slides</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, coarse level</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.09×</td> <td class="num" data-astro-cid-qzy2hh2i>320 / 352 slides</td> </tr> </tbody> </table> <p data-astro-cid-qzy2hh2i>
+This run hit a colder NFS server than the earlier pass, so tile times sit
+      at the conservative floor (about 33–49 ms cold, versus about 2.5–8 ms when
+      the server is warm). On that basis the floor-level estimate is roughly
+<strong data-astro-cid-qzy2hh2i>3.2× open, 4.9× thumbnail, 1.5× full-resolution tile, and 3×
+      coarse tile</strong> — the 3.6× / 8× figures above still bracket it from
+      either side.
+</p> <p data-astro-cid-qzy2hh2i>
+The point of the rerun is the control, not a new headline: giving
+      OpenSlide the warm second slot does not close the gap. The advantage is
+      not a page-cache artifact, and the conclusion — lamelle is faster at the
+      operations that gate first paint, and at least competitive on every tile
+      read — holds under the ordering least favorable to it.
 </p> </article>  </main> <footer class="site-footer"> <p>© 2026 The Gutman Lab. Content recovered from archived drgutman.org pages.</p> </footer> <script data-goatcounter="https://gutmanlab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script> </body> </html> 
