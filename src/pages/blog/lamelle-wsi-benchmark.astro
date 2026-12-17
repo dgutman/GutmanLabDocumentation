@@ -5,15 +5,29 @@ import Layout from "../../layouts/Layout.astro";
 <Layout title="A Rust WSI Reader, Benchmarked on 1,279 TCGA Slides">
   <article class="blog-post">
     <header>
-      <p class="blog-meta">December 16, 2026 · Gutman Lab</p>
+      <p class="blog-meta">December 16, 2026 · Revised December 17, 2026 · Gutman Lab</p>
       <h1>A Rust WSI Reader, Benchmarked on 1,279 TCGA Slides</h1>
       <p class="blog-dek">
         We plugged a Rust whole-slide-image reader into <code>large_image</code>
         as an ordinary tile source and measured the operations that gate first
-        paint — opening a slide and drawing a thumbnail — on 1,279 real TCGA
-        slides.
+        paint — opening a slide and drawing a thumbnail — on real TCGA slides.
+        This revised report uses cache-controlled measurements from a 320-slide
+        stratified rerun of the original 1,279-slide sweep.
       </p>
     </header>
+
+    <div class="callout warn">
+      <strong>Revision note (December 17, 2026).</strong>
+      The first version of this post reported a ~14× open speedup and a ~15×
+      thumbnail speedup. Those figures came from a run where repeat opens left
+      the page cache warm, and the open number was inflated by the measurement
+      order. We re-ran a 320-slide stratified sample with a fixed reader order
+      in both directions and the client page cache evicted before every
+      measurement (<code>posix_fadvise</code> <code>DONTNEED</code>, verified
+      with <code>mincore</code>). The numbers below are cache-controlled.
+      lamelle still wins every operation on essentially every slide; only the
+      magnitude has changed. This remains a preliminary result.
+    </div>
 
     <p>
       Whole-slide images are big. A single Aperio <code>.svs</code> from TCGA is
@@ -37,13 +51,21 @@ import Layout from "../../layouts/Layout.astro";
     <h2>The short version</h2>
 
     <p>
-      On 1,279 Aperio <code>.svs</code> slides sampled across all 32 TCGA
-      cohorts, lamelle opened slides about <strong>14× faster</strong> and
-      produced 256-pixel thumbnails about <strong>15× faster</strong> than
-      OpenSlide. It was faster on every slide for both operations.
-      Full-resolution tile reads improved more modestly, about 1.6×, and
-      coarse-level tile reads about 2.8× once we measured both readers on the
-      same region.
+      On a 320-slide stratified sample from the 1,279-slide TCGA sweep, with the
+      client page cache evicted before every read, lamelle opened slides about
+      <strong>3.6× faster</strong> than OpenSlide and produced 256-pixel
+      thumbnails about <strong>8× faster</strong>. Open speedup rises to about
+      7.5× when the NFS server cache is also cold, and thumbnail speedup ranges
+      from roughly 5× to 8× depending on cache state. Full-resolution 256-pixel
+      tile reads improved about 3× on a cold client cache (roughly 1.4–3.4×
+      across cache states), and coarse-level 256-pixel tile reads improved about
+      5× (roughly 4–7×). lamelle was faster on essentially every slide for every
+      operation.
+    </p>
+
+    <p>
+      The ~14× open figure from the original post is what you get comparing two
+      warm or repeat opens. On a cold first read the honest number is ~3.6×.
     </p>
 
     <h2>Results</h2>
@@ -52,56 +74,49 @@ import Layout from "../../layouts/Layout.astro";
       <thead>
         <tr>
           <th>Operation</th>
-          <th>OpenSlide</th>
-          <th>lamelle</th>
-          <th>Speedup (geo-mean)</th>
-          <th>95% CI</th>
-          <th>lamelle faster on</th>
+          <th>Speedup, fixed order 1</th>
+          <th>Speedup, fixed order 2</th>
+          <th>Typical range across cache states</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>open</td>
-          <td class="num">19.9 ms</td>
-          <td class="num">1.3 ms</td>
-          <td class="num accent">14.0×</td>
-          <td class="num">13.6–14.5×</td>
-          <td class="num">1279/1279</td>
+          <td class="num accent">3.62×</td>
+          <td class="num accent">3.67×</td>
+          <td class="num">~3.6× cold; up to ~7.5× with cold NFS server cache</td>
         </tr>
         <tr>
           <td>thumbnail 256px</td>
-          <td class="num">226 ms</td>
-          <td class="num">14.9 ms</td>
-          <td class="num accent">14.7×</td>
-          <td class="num">14.3–15.1×</td>
-          <td class="num">1279/1279</td>
+          <td class="num accent">8.30×</td>
+          <td class="num accent">7.98×</td>
+          <td class="num">~5–8×</td>
         </tr>
         <tr>
           <td>256px tile, level 0</td>
-          <td class="num">53.6 ms</td>
-          <td class="num">34.4 ms</td>
-          <td class="num accent">1.6×</td>
-          <td class="num">1.58–1.65×</td>
-          <td class="num">1165/1279</td>
+          <td class="num accent">3.04×</td>
+          <td class="num accent">3.09×</td>
+          <td class="num">~1.4–3.4×</td>
         </tr>
         <tr>
-          <td>256px tile, coarse level (corrected)</td>
-          <td class="num">36.8 ms</td>
-          <td class="num">18.0 ms</td>
-          <td class="num accent">2.76×</td>
-          <td class="num">2.50–3.04×</td>
-          <td class="num">285/320</td>
+          <td>256px tile, coarse level</td>
+          <td class="num accent">5.66×</td>
+          <td class="num accent">5.12×</td>
+          <td class="num">~4–7×</td>
         </tr>
       </tbody>
     </table>
 
     <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.6;">
-      Paired per-slide results. Speedups are geometric means; confidence
-      intervals are bootstrapped. The coarse-level row comes from a separate,
-      region-matched 320-slide rerun (10 slides per cohort). An earlier
-      coarse-level comparison was invalidated by a coordinate-convention bug in
-      our harness; the corrected, region-matched rerun is the number we report.
-      Open, thumbnail, and full-resolution results were unaffected.
+      Paired per-slide results; speedups are geometric means. The 320-slide
+      sample is stratified across cohorts (10 slides per cohort). “Fixed order 1”
+      and “fixed order 2” are the two reader orders we ran (lamelle measured
+      first, and OpenSlide measured first); with the client cache evicted they
+      converge, which is the point of the rerun. “Typical range” reflects the
+      spread we still see across cache states, chiefly whether the NFS server's
+      own cache is warm or cold. We report ratios rather than absolute
+      milliseconds in this revision because cache state dominates the absolute
+      times.
     </p>
 
     <h2>Why the first-paint numbers are the story</h2>
@@ -119,9 +134,10 @@ import Layout from "../../layouts/Layout.astro";
     <p>
       Full-resolution tile reads are a different regime. A 256-pixel window at
       level 0 is dominated by moving bytes over NFS and decoding JPEG, not by
-      library overhead, so the advantage narrows to about 1.6×. It is still a
-      real win — lamelle was faster on 1,165 of 1,279 slides — but it is not the
-      headline.
+      library overhead, so the advantage narrows to about 3× on a cold client
+      cache — and to roughly 1.4× when the page cache is warm. It is still a
+      real win, but it is both smaller than the first-paint gains and more
+      sensitive to cache state, so it is not the headline.
     </p>
 
     <h2>A WSI is a pyramid, not one image</h2>
@@ -156,28 +172,35 @@ import Layout from "../../layouts/Layout.astro";
       <strong>How we measured.</strong>
       <ul>
         <li>
-          <strong>Sample:</strong> 1,279 TCGA Aperio <code>.svs</code> slides,
-          40 per cancer type across all 32 cohorts. Median 318 MB, mean 638 MB,
-          max 3.7 GB; 816 GB of slide files in all. Dimensions matched on every
-          slide. lamelle read 1,279/1,279; OpenSlide failed on one file.
+          <strong>Sample:</strong> the broad sweep covered 1,279 TCGA Aperio
+          <code>.svs</code> slides (40 per cancer type across all 32 cohorts).
+          The cache-controlled numbers in this revision come from a 320-slide
+          stratified sample drawn from that sweep (10 slides per cohort).
+          Dimensions matched on every slide. lamelle read every slide; OpenSlide
+          failed on one file in the broader sweep.
         </li>
         <li>
-          <strong>Passes:</strong> four cold-reader passes per slide, a fresh
-          reader each pass. Reader order alternated every pass so neither reader
-          got a page-cache head start. Tile positions were randomized; each
-          operation's value is the median across passes.
+          <strong>Cache control:</strong> before every measurement we evicted
+          the client page cache with <code>posix_fadvise</code>
+          <code>DONTNEED</code> and verified the eviction with
+          <code>mincore</code>, so neither reader inherited a warm file from the
+          other. We ran both fixed reader orders — lamelle first and OpenSlide
+          first — and they converge once the cache is controlled.
+        </li>
+        <li>
+          <strong>Passes:</strong> a fresh reader per pass; tile positions were
+          randomized; each operation's value is the median across passes.
         </li>
         <li>
           <strong>Metrics:</strong> open = construct the reader; thumb = 256×256
           thumbnail; tile0 = 256×256 at level 0; coarse = 256×256 at level 1.
-          Results are paired per slide; speedup is the geometric mean and the
-          95% interval is bootstrapped.
+          Results are paired per slide; speedup is the geometric mean.
         </li>
         <li>
           <strong>Host:</strong> one 16-core Xeon, 62 GB RAM, Python 3.12;
-          slides read over NFS from the lab archive. Because the page cache is
-          warm, absolute milliseconds reflect steady-state serving, not
-          first-ever cold disk reads.
+          slides read over NFS from the lab archive. We control the client page
+          cache but not the NFS server's cache, which is why a few operations
+          still show a range rather than a single number.
         </li>
       </ul>
     </div>
@@ -186,8 +209,15 @@ import Layout from "../../layouts/Layout.astro";
 
     <ul>
       <li>
-        These numbers come from a single host. The absolute milliseconds are
-        indicative; the paired per-slide ratios are the durable result.
+        These numbers come from a single host. Absolute timings also depend on
+        cache state; the paired per-slide ratios are the durable result.
+      </li>
+      <li>
+        “Cache-controlled” here means the client page cache is evicted before
+        every read. We cannot control the NFS server's cache, so open and
+        thumbnail speedups still vary with server-cache warmth. In particular,
+        the old ~14× open figure was a warm/repeat-open comparison and should
+        not be quoted as a cold-read result.
       </li>
       <li>
         Python ≥ 3.11 is required, because lamelle ships abi3 wheels from there.
@@ -213,9 +243,10 @@ import Layout from "../../layouts/Layout.astro";
       <code>large_image</code>, with the lamelle source behind an optional extra
       so nobody pays for it unless they opt in. We also want to measure
       time-to-first-tile in the actual Digital Slide Archive viewer rather than
-      in a harness, widen format coverage, and repeat the work on a cold cache
-      we can control. Until that lands, treat these numbers as a promising
-      prototype result, not a shipped feature. The reader is at
+      in a harness, widen format coverage, and pin down the upper end of the
+      open range with an NFS server cache we can also control. Until that lands,
+      treat these numbers as a promising prototype result, not a shipped
+      feature. The reader is at
       <a href="https://github.com/AzAvalon/lamelle">github.com/AzAvalon/lamelle</a>;
       <code>large_image</code> is at
       <a href="https://github.com/girder/large_image">github.com/girder/large_image</a>.

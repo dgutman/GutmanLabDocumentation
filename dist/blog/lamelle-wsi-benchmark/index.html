@@ -1,11 +1,22 @@
 <!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Dr. David Gutman is an assistant professor of Biomedical Informatics at Emory University focused on understanding genomic bases of biological imaging."><title>A Rust WSI Reader, Benchmarked on 1,279 TCGA Slides | The Gutman Lab</title><style>.blog-post[data-astro-cid-qzy2hh2i]{max-width:880px;margin:2rem auto;padding:0 1rem}.blog-post[data-astro-cid-qzy2hh2i] h1[data-astro-cid-qzy2hh2i]{font-size:2rem;line-height:1.25;margin-bottom:.25rem}.blog-meta[data-astro-cid-qzy2hh2i]{color:var(--muted);font-size:.85rem;margin-bottom:.5rem}.blog-dek[data-astro-cid-qzy2hh2i]{font-size:1.1rem;color:var(--muted);line-height:1.5;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}.blog-post[data-astro-cid-qzy2hh2i] h2[data-astro-cid-qzy2hh2i]{font-size:1.4rem;margin-top:2.5rem;margin-bottom:1rem}.blog-post[data-astro-cid-qzy2hh2i] h3[data-astro-cid-qzy2hh2i]{font-size:1.1rem;margin-top:1.5rem;margin-bottom:.5rem}.blog-post[data-astro-cid-qzy2hh2i] p[data-astro-cid-qzy2hh2i]{margin-bottom:1rem;line-height:1.75}.blog-post[data-astro-cid-qzy2hh2i] ul[data-astro-cid-qzy2hh2i],.blog-post[data-astro-cid-qzy2hh2i] ol[data-astro-cid-qzy2hh2i]{margin:0 0 1rem 1.5rem;line-height:1.75}.callout[data-astro-cid-qzy2hh2i] ul[data-astro-cid-qzy2hh2i]{margin-top:.5rem;margin-bottom:0}.data-table[data-astro-cid-qzy2hh2i]{width:100%;border-collapse:collapse;font-size:.88rem;margin:1.2rem 0}.data-table[data-astro-cid-qzy2hh2i] th[data-astro-cid-qzy2hh2i]{text-align:left;padding:.5rem .75rem;background:var(--border);font-weight:600}.data-table[data-astro-cid-qzy2hh2i] td[data-astro-cid-qzy2hh2i]{padding:.5rem .75rem;border-bottom:1px solid var(--border)}.data-table[data-astro-cid-qzy2hh2i] .num[data-astro-cid-qzy2hh2i]{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.data-table[data-astro-cid-qzy2hh2i] .accent[data-astro-cid-qzy2hh2i]{font-weight:600;color:#0d4f4a}.callout[data-astro-cid-qzy2hh2i]{background:#e8f4f0;border-left:4px solid var(--accent);padding:.75rem 1rem;margin:1rem 0;border-radius:0 6px 6px 0;font-size:.95rem}.callout[data-astro-cid-qzy2hh2i].warn{background:#fff8e5;border-left-color:#d99}pre[data-astro-cid-qzy2hh2i]{background:#f0eee8;padding:1rem;border-radius:6px;overflow-x:auto;font-size:.85rem;line-height:1.5;margin:1rem 0}hr[data-astro-cid-qzy2hh2i]{border:none;border-top:1px solid var(--border);margin:2rem 0}@media(max-width:640px){.blog-post[data-astro-cid-qzy2hh2i] h1[data-astro-cid-qzy2hh2i]{font-size:1.5rem}.data-table[data-astro-cid-qzy2hh2i]{font-size:.8rem}}
 </style>
-<link rel="stylesheet" href="/GutmanLabDocumentation/_astro/blog.CsZJHcMv.css"></head> <body> <header class="site-header"> <div class="site-header__inner"> <h1 class="site-title"> <a href="/GutmanLabDocumentation">The Gutman Lab</a> </h1> <nav aria-label="Primary"> <ul class="site-nav"> <li> <a href="/GutmanLabDocumentation">Home</a> </li><li> <a href="/GutmanLabDocumentation/people/about/">People</a> </li><li> <a href="/GutmanLabDocumentation/research/">Research</a> </li><li> <a href="/GutmanLabDocumentation/publications/">Publications</a> </li><li> <a href="/GutmanLabDocumentation/resources/">Resources</a> </li><li> <a href="/GutmanLabDocumentation/blog/">Lab Blog</a> </li> </ul> </nav> </div> <div class="site-version">v0.6.0</div> </header> <main>  <article class="blog-post" data-astro-cid-qzy2hh2i> <header data-astro-cid-qzy2hh2i> <p class="blog-meta" data-astro-cid-qzy2hh2i>December 16, 2026 · Gutman Lab</p> <h1 data-astro-cid-qzy2hh2i>A Rust WSI Reader, Benchmarked on 1,279 TCGA Slides</h1> <p class="blog-dek" data-astro-cid-qzy2hh2i>
+<link rel="stylesheet" href="/GutmanLabDocumentation/_astro/blog.CsZJHcMv.css"></head> <body> <header class="site-header"> <div class="site-header__inner"> <h1 class="site-title"> <a href="/GutmanLabDocumentation">The Gutman Lab</a> </h1> <nav aria-label="Primary"> <ul class="site-nav"> <li> <a href="/GutmanLabDocumentation">Home</a> </li><li> <a href="/GutmanLabDocumentation/people/about/">People</a> </li><li> <a href="/GutmanLabDocumentation/research/">Research</a> </li><li> <a href="/GutmanLabDocumentation/publications/">Publications</a> </li><li> <a href="/GutmanLabDocumentation/resources/">Resources</a> </li><li> <a href="/GutmanLabDocumentation/blog/">Lab Blog</a> </li> </ul> </nav> </div> <div class="site-version">v0.6.0</div> </header> <main>  <article class="blog-post" data-astro-cid-qzy2hh2i> <header data-astro-cid-qzy2hh2i> <p class="blog-meta" data-astro-cid-qzy2hh2i>December 16, 2026 · Revised December 17, 2026 · Gutman Lab</p> <h1 data-astro-cid-qzy2hh2i>A Rust WSI Reader, Benchmarked on 1,279 TCGA Slides</h1> <p class="blog-dek" data-astro-cid-qzy2hh2i>
 We plugged a Rust whole-slide-image reader into <code data-astro-cid-qzy2hh2i>large_image</code>
 as an ordinary tile source and measured the operations that gate first
-        paint — opening a slide and drawing a thumbnail — on 1,279 real TCGA
-        slides.
-</p> </header> <p data-astro-cid-qzy2hh2i>
+        paint — opening a slide and drawing a thumbnail — on real TCGA slides.
+        This revised report uses cache-controlled measurements from a 320-slide
+        stratified rerun of the original 1,279-slide sweep.
+</p> </header> <div class="callout warn" data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Revision note (December 17, 2026).</strong>
+The first version of this post reported a ~14× open speedup and a ~15×
+      thumbnail speedup. Those figures came from a run where repeat opens left
+      the page cache warm, and the open number was inflated by the measurement
+      order. We re-ran a 320-slide stratified sample with a fixed reader order
+      in both directions and the client page cache evicted before every
+      measurement (<code data-astro-cid-qzy2hh2i>posix_fadvise</code> <code data-astro-cid-qzy2hh2i>DONTNEED</code>, verified
+      with <code data-astro-cid-qzy2hh2i>mincore</code>). The numbers below are cache-controlled.
+      lamelle still wins every operation on essentially every slide; only the
+      magnitude has changed. This remains a preliminary result.
+</div> <p data-astro-cid-qzy2hh2i>
 Whole-slide images are big. A single Aperio <code data-astro-cid-qzy2hh2i>.svs</code> from TCGA is
       routinely hundreds of megabytes and sometimes several gigabytes, and
       before a viewer can show anything useful it has to do two unglamorous
@@ -21,20 +32,29 @@ Over the past few weeks we have been evaluating <strong data-astro-cid-qzy2hh2i>
       This post is a preliminary report on how it performed against OpenSlide on
       real slides. It is a prototype integration, not an upstream release.
 </p> <h2 data-astro-cid-qzy2hh2i>The short version</h2> <p data-astro-cid-qzy2hh2i>
-On 1,279 Aperio <code data-astro-cid-qzy2hh2i>.svs</code> slides sampled across all 32 TCGA
-      cohorts, lamelle opened slides about <strong data-astro-cid-qzy2hh2i>14× faster</strong> and
-      produced 256-pixel thumbnails about <strong data-astro-cid-qzy2hh2i>15× faster</strong> than
-      OpenSlide. It was faster on every slide for both operations.
-      Full-resolution tile reads improved more modestly, about 1.6×, and
-      coarse-level tile reads about 2.8× once we measured both readers on the
-      same region.
-</p> <h2 data-astro-cid-qzy2hh2i>Results</h2> <table class="data-table" data-astro-cid-qzy2hh2i> <thead data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <th data-astro-cid-qzy2hh2i>Operation</th> <th data-astro-cid-qzy2hh2i>OpenSlide</th> <th data-astro-cid-qzy2hh2i>lamelle</th> <th data-astro-cid-qzy2hh2i>Speedup (geo-mean)</th> <th data-astro-cid-qzy2hh2i>95% CI</th> <th data-astro-cid-qzy2hh2i>lamelle faster on</th> </tr> </thead> <tbody data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>open</td> <td class="num" data-astro-cid-qzy2hh2i>19.9 ms</td> <td class="num" data-astro-cid-qzy2hh2i>1.3 ms</td> <td class="num accent" data-astro-cid-qzy2hh2i>14.0×</td> <td class="num" data-astro-cid-qzy2hh2i>13.6–14.5×</td> <td class="num" data-astro-cid-qzy2hh2i>1279/1279</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>thumbnail 256px</td> <td class="num" data-astro-cid-qzy2hh2i>226 ms</td> <td class="num" data-astro-cid-qzy2hh2i>14.9 ms</td> <td class="num accent" data-astro-cid-qzy2hh2i>14.7×</td> <td class="num" data-astro-cid-qzy2hh2i>14.3–15.1×</td> <td class="num" data-astro-cid-qzy2hh2i>1279/1279</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, level 0</td> <td class="num" data-astro-cid-qzy2hh2i>53.6 ms</td> <td class="num" data-astro-cid-qzy2hh2i>34.4 ms</td> <td class="num accent" data-astro-cid-qzy2hh2i>1.6×</td> <td class="num" data-astro-cid-qzy2hh2i>1.58–1.65×</td> <td class="num" data-astro-cid-qzy2hh2i>1165/1279</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, coarse level (corrected)</td> <td class="num" data-astro-cid-qzy2hh2i>36.8 ms</td> <td class="num" data-astro-cid-qzy2hh2i>18.0 ms</td> <td class="num accent" data-astro-cid-qzy2hh2i>2.76×</td> <td class="num" data-astro-cid-qzy2hh2i>2.50–3.04×</td> <td class="num" data-astro-cid-qzy2hh2i>285/320</td> </tr> </tbody> </table> <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.6;" data-astro-cid-qzy2hh2i>
-Paired per-slide results. Speedups are geometric means; confidence
-      intervals are bootstrapped. The coarse-level row comes from a separate,
-      region-matched 320-slide rerun (10 slides per cohort). An earlier
-      coarse-level comparison was invalidated by a coordinate-convention bug in
-      our harness; the corrected, region-matched rerun is the number we report.
-      Open, thumbnail, and full-resolution results were unaffected.
+On a 320-slide stratified sample from the 1,279-slide TCGA sweep, with the
+      client page cache evicted before every read, lamelle opened slides about
+<strong data-astro-cid-qzy2hh2i>3.6× faster</strong> than OpenSlide and produced 256-pixel
+      thumbnails about <strong data-astro-cid-qzy2hh2i>8× faster</strong>. Open speedup rises to about
+      7.5× when the NFS server cache is also cold, and thumbnail speedup ranges
+      from roughly 5× to 8× depending on cache state. Full-resolution 256-pixel
+      tile reads improved about 3× on a cold client cache (roughly 1.4–3.4×
+      across cache states), and coarse-level 256-pixel tile reads improved about
+      5× (roughly 4–7×). lamelle was faster on essentially every slide for every
+      operation.
+</p> <p data-astro-cid-qzy2hh2i>
+The ~14× open figure from the original post is what you get comparing two
+      warm or repeat opens. On a cold first read the honest number is ~3.6×.
+</p> <h2 data-astro-cid-qzy2hh2i>Results</h2> <table class="data-table" data-astro-cid-qzy2hh2i> <thead data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <th data-astro-cid-qzy2hh2i>Operation</th> <th data-astro-cid-qzy2hh2i>Speedup, fixed order 1</th> <th data-astro-cid-qzy2hh2i>Speedup, fixed order 2</th> <th data-astro-cid-qzy2hh2i>Typical range across cache states</th> </tr> </thead> <tbody data-astro-cid-qzy2hh2i> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>open</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.62×</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.67×</td> <td class="num" data-astro-cid-qzy2hh2i>~3.6× cold; up to ~7.5× with cold NFS server cache</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>thumbnail 256px</td> <td class="num accent" data-astro-cid-qzy2hh2i>8.30×</td> <td class="num accent" data-astro-cid-qzy2hh2i>7.98×</td> <td class="num" data-astro-cid-qzy2hh2i>~5–8×</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, level 0</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.04×</td> <td class="num accent" data-astro-cid-qzy2hh2i>3.09×</td> <td class="num" data-astro-cid-qzy2hh2i>~1.4–3.4×</td> </tr> <tr data-astro-cid-qzy2hh2i> <td data-astro-cid-qzy2hh2i>256px tile, coarse level</td> <td class="num accent" data-astro-cid-qzy2hh2i>5.66×</td> <td class="num accent" data-astro-cid-qzy2hh2i>5.12×</td> <td class="num" data-astro-cid-qzy2hh2i>~4–7×</td> </tr> </tbody> </table> <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.6;" data-astro-cid-qzy2hh2i>
+Paired per-slide results; speedups are geometric means. The 320-slide
+      sample is stratified across cohorts (10 slides per cohort). “Fixed order 1”
+      and “fixed order 2” are the two reader orders we ran (lamelle measured
+      first, and OpenSlide measured first); with the client cache evicted they
+      converge, which is the point of the rerun. “Typical range” reflects the
+      spread we still see across cache states, chiefly whether the NFS server's
+      own cache is warm or cold. We report ratios rather than absolute
+      milliseconds in this revision because cache state dominates the absolute
+      times.
 </p> <h2 data-astro-cid-qzy2hh2i>Why the first-paint numbers are the story</h2> <p data-astro-cid-qzy2hh2i>
 Opening a slide and generating a thumbnail are dominated by fixed per-call
       costs: parsing metadata, locating the pyramid, initializing decoder state,
@@ -46,9 +66,10 @@ Opening a slide and generating a thumbnail are dominated by fixed per-call
 </p> <p data-astro-cid-qzy2hh2i>
 Full-resolution tile reads are a different regime. A 256-pixel window at
       level 0 is dominated by moving bytes over NFS and decoding JPEG, not by
-      library overhead, so the advantage narrows to about 1.6×. It is still a
-      real win — lamelle was faster on 1,165 of 1,279 slides — but it is not the
-      headline.
+      library overhead, so the advantage narrows to about 3× on a cold client
+      cache — and to roughly 1.4× when the page cache is warm. It is still a
+      real win, but it is both smaller than the first-paint gains and more
+      sensitive to cache state, so it is not the headline.
 </p> <h2 data-astro-cid-qzy2hh2i>A WSI is a pyramid, not one image</h2> <p data-astro-cid-qzy2hh2i>
 A whole-slide image is not a single image that gets downsampled when you
       read it. It is a pre-baked pyramid: a stack of separately stored,
@@ -69,25 +90,35 @@ The coarse read does not read fewer bytes per call; if anything it reads
       region at the tail of the file, a working set roughly seven times smaller
       than level 0 — and because a zoomed-out view needs about 16× fewer coarse
       tiles than full-resolution tiles to paint the same area.
-</p> <div class="callout" data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>How we measured.</strong> <ul data-astro-cid-qzy2hh2i> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Sample:</strong> 1,279 TCGA Aperio <code data-astro-cid-qzy2hh2i>.svs</code> slides,
-          40 per cancer type across all 32 cohorts. Median 318 MB, mean 638 MB,
-          max 3.7 GB; 816 GB of slide files in all. Dimensions matched on every
-          slide. lamelle read 1,279/1,279; OpenSlide failed on one file.
-</li> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Passes:</strong> four cold-reader passes per slide, a fresh
-          reader each pass. Reader order alternated every pass so neither reader
-          got a page-cache head start. Tile positions were randomized; each
-          operation's value is the median across passes.
+</p> <div class="callout" data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>How we measured.</strong> <ul data-astro-cid-qzy2hh2i> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Sample:</strong> the broad sweep covered 1,279 TCGA Aperio
+<code data-astro-cid-qzy2hh2i>.svs</code> slides (40 per cancer type across all 32 cohorts).
+          The cache-controlled numbers in this revision come from a 320-slide
+          stratified sample drawn from that sweep (10 slides per cohort).
+          Dimensions matched on every slide. lamelle read every slide; OpenSlide
+          failed on one file in the broader sweep.
+</li> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Cache control:</strong> before every measurement we evicted
+          the client page cache with <code data-astro-cid-qzy2hh2i>posix_fadvise</code> <code data-astro-cid-qzy2hh2i>DONTNEED</code> and verified the eviction with
+<code data-astro-cid-qzy2hh2i>mincore</code>, so neither reader inherited a warm file from the
+          other. We ran both fixed reader orders — lamelle first and OpenSlide
+          first — and they converge once the cache is controlled.
+</li> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Passes:</strong> a fresh reader per pass; tile positions were
+          randomized; each operation's value is the median across passes.
 </li> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Metrics:</strong> open = construct the reader; thumb = 256×256
           thumbnail; tile0 = 256×256 at level 0; coarse = 256×256 at level 1.
-          Results are paired per slide; speedup is the geometric mean and the
-          95% interval is bootstrapped.
+          Results are paired per slide; speedup is the geometric mean.
 </li> <li data-astro-cid-qzy2hh2i> <strong data-astro-cid-qzy2hh2i>Host:</strong> one 16-core Xeon, 62 GB RAM, Python 3.12;
-          slides read over NFS from the lab archive. Because the page cache is
-          warm, absolute milliseconds reflect steady-state serving, not
-          first-ever cold disk reads.
+          slides read over NFS from the lab archive. We control the client page
+          cache but not the NFS server's cache, which is why a few operations
+          still show a range rather than a single number.
 </li> </ul> </div> <h2 data-astro-cid-qzy2hh2i>Caveats</h2> <ul data-astro-cid-qzy2hh2i> <li data-astro-cid-qzy2hh2i>
-These numbers come from a single host. The absolute milliseconds are
-        indicative; the paired per-slide ratios are the durable result.
+These numbers come from a single host. Absolute timings also depend on
+        cache state; the paired per-slide ratios are the durable result.
+</li> <li data-astro-cid-qzy2hh2i>
+“Cache-controlled” here means the client page cache is evicted before
+        every read. We cannot control the NFS server's cache, so open and
+        thumbnail speedups still vary with server-cache warmth. In particular,
+        the old ~14× open figure was a warm/repeat-open comparison and should
+        not be quoted as a cold-read result.
 </li> <li data-astro-cid-qzy2hh2i>
 Python ≥ 3.11 is required, because lamelle ships abi3 wheels from there.
 </li> <li data-astro-cid-qzy2hh2i>
@@ -104,9 +135,10 @@ The next step is a proper upstream pull request to
 <code data-astro-cid-qzy2hh2i>large_image</code>, with the lamelle source behind an optional extra
       so nobody pays for it unless they opt in. We also want to measure
       time-to-first-tile in the actual Digital Slide Archive viewer rather than
-      in a harness, widen format coverage, and repeat the work on a cold cache
-      we can control. Until that lands, treat these numbers as a promising
-      prototype result, not a shipped feature. The reader is at
+      in a harness, widen format coverage, and pin down the upper end of the
+      open range with an NFS server cache we can also control. Until that lands,
+      treat these numbers as a promising prototype result, not a shipped
+      feature. The reader is at
 <a href="https://github.com/AzAvalon/lamelle" data-astro-cid-qzy2hh2i>github.com/AzAvalon/lamelle</a>;
 <code data-astro-cid-qzy2hh2i>large_image</code> is at
 <a href="https://github.com/girder/large_image" data-astro-cid-qzy2hh2i>github.com/girder/large_image</a>.
