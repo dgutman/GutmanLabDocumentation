@@ -56,10 +56,12 @@ import Layout from "../../layouts/Layout.astro";
       <strong>3.6× faster</strong> than OpenSlide and produced 256-pixel
       thumbnails about <strong>8× faster</strong>. Open speedup rises to about
       7.5× when the NFS server cache is also cold, and thumbnail speedup ranges
-      from roughly 5× to 8× depending on cache state. Full-resolution 256-pixel
-      tile reads improved about 3× on a cold client cache (roughly 1.4–3.4×
-      across cache states), and coarse-level 256-pixel tile reads improved about
-      5× (roughly 4–7×). lamelle was faster on essentially every slide for every
+      from roughly 5× to 8× on typical cache states, running higher on a warm
+      server (see the update below). Full-resolution 256-pixel tile reads
+      improved about 3× on a cold client cache (roughly 1.4–3.4× across cache
+      states), and coarse-level 256-pixel tile reads improved about 5× on a warm
+      cache, falling to about 3× at the cold-server floor (roughly 3–7× across
+      cache states). lamelle was faster on essentially every slide for every
       operation.
     </p>
 
@@ -90,7 +92,7 @@ import Layout from "../../layouts/Layout.astro";
           <td>thumbnail 256px</td>
           <td class="num accent">8.30×</td>
           <td class="num accent">7.98×</td>
-          <td class="num">~5–8×</td>
+          <td class="num">~5–8× typical; up to ~18× on a warm server</td>
         </tr>
         <tr>
           <td>256px tile, level 0</td>
@@ -102,7 +104,7 @@ import Layout from "../../layouts/Layout.astro";
           <td>256px tile, coarse level</td>
           <td class="num accent">5.66×</td>
           <td class="num accent">5.12×</td>
-          <td class="num">~4–7×</td>
+          <td class="num">~3–7× (cold-server floor ~3×)</td>
         </tr>
       </tbody>
     </table>
@@ -260,14 +262,17 @@ import Layout from "../../layouts/Layout.astro";
       To rule out the possibility that lamelle's advantage was an artifact of
       test order or page-cache warmth, we ran a further comparison in which
       <strong>lamelle was measured first, on a cold client cache, and OpenSlide
-      second, immediately after</strong> — the ordering that, in theory, gives
-      any residual warmth to lamelle's competitor rather than to the Rust
-      reader.
+      second</strong> — the slot that would inherit any leftover warmth if the
+      cache eviction were ever incomplete, so it is the ordering most favorable
+      to OpenSlide. In the earlier order-control runs without eviction, reader
+      order moved the open ratio by several times; with the cache evicted before
+      every read, it no longer does.
     </p>
 
     <p>
-      The rerun used 352 TCGA slides from the same archive. The client page
-      cache was evicted before <em>every</em> read and the eviction was
+      The rerun used a separate 352-slide stratified set from the same archive
+      (11 slides per cohort, versus 10 in the 320-slide sample above). The client
+      page cache was evicted before <em>every</em> read and the eviction was
       re-verified with <code>mincore</code> (resident pages 1.000 → 0.000).
       lamelle remained faster on every operation:
     </p>
@@ -305,20 +310,24 @@ import Layout from "../../layouts/Layout.astro";
     </table>
 
     <p>
-      This run hit a colder NFS server than the earlier pass, so tile times sit
-      at the conservative floor (about 33–49 ms cold, versus about 2.5–8 ms when
-      the server is warm). On that basis the floor-level estimate is roughly
+      Absolute timings depend heavily on NFS server cache state, so the ratios
+      move between runs. The conservative, server-cold floors are roughly
       <strong>3.2× open, 4.9× thumbnail, 1.5× full-resolution tile, and 3×
-      coarse tile</strong> — the 3.6× / 8× figures above still bracket it from
-      either side.
+      coarse tile</strong>. The tile reads in this run landed right at that floor
+      (about 33–49 ms cold, versus roughly 2.5–8 ms warm), while the thumbnail
+      ratio came out high at <strong>17.5×</strong> — a magnitude that moves with
+      server warmth, not a new headline. Across both the 320-slide pair and this
+      rerun the headline <strong>~3.6× open / ~8× thumbnail</strong> still holds;
+      this rerun brackets it rather than replacing it.
     </p>
 
     <p>
-      The point of the rerun is the control, not a new headline: giving
-      OpenSlide the warm second slot does not close the gap. The advantage is
-      not a page-cache artifact, and the conclusion — lamelle is faster at the
-      operations that gate first paint, and at least competitive on every tile
-      read — holds under the ordering least favorable to it.
+      The point of the rerun is the control, not a new headline: putting
+      OpenSlide in the second slot — the position that would inherit any residual
+      warmth — does not close the gap. The advantage is not a page-cache
+      artifact, and the conclusion — lamelle is faster at the operations that
+      gate first paint, and at least competitive on every tile read — holds under
+      the ordering least favorable to it.
     </p>
   </article>
 </Layout>
